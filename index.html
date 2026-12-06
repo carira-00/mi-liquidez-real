@@ -1132,6 +1132,61 @@
     }
     .evo-track { fill: var(--bg-sand); }
 
+
+    /* --- Desglose interno por categoría en Agenda --- */
+    .split-summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      margin-top: 5px;
+      padding: 5px 8px;
+      border-radius: 9px;
+      background-color: var(--bg-sand);
+      border: 1px solid var(--border-warm);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .split-summary-strip strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+    .split-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-sand);
+      border: 1px solid var(--border-warm);
+    }
+    .split-remove-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background-color: var(--terra-tint);
+      border: 1px solid var(--terra-border);
+      color: var(--terra-accent);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .btn-rest-fill {
+      padding: 0 10px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background-color: var(--sage-tint);
+      border: 1px solid var(--sage-border);
+      color: var(--sage-text);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     @media print {
       .bottom-nav, .top-header .header-actions, .toast-container { display: none !important; }
     }
@@ -1592,6 +1647,29 @@
           </div>
         </label>
 
+        <div id="load-split-wrapper" class="sand-box stack-sm">
+          <div class="row-between">
+            <div>
+              <strong style="font-size: 12px; display: block;">📊 Desglose por categoría (opcional)</strong>
+              <span id="load-split-hint" class="muted" style="font-size: 11px;">Ideal para tarjetas con compras de súper, ropa o cuotas</span>
+            </div>
+            <button type="button" id="btn-load-split-toggle" class="btn btn-sand btn-sm" onclick="window.toggleLoadDraftSplits()">+ Desglosar</button>
+          </div>
+          <div id="load-split-editor" class="stack-sm hidden" style="padding-top: 8px; border-top: 1px solid var(--border-warm);">
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <select id="load-draft-split-cat" class="input-ctrl" style="flex: 1; padding: 8px 10px; font-size: 13px;"></select>
+              <button type="button" class="icon-sq-btn" style="width: 38px; height: 38px;" title="Nueva categoría" onclick="window.openCategoryModal(null, 'free')">+</button>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <input type="number" step="0.01" min="0.01" id="load-draft-split-amt" placeholder="Importe" class="input-ctrl tabular" style="flex: 1; padding: 8px 10px; font-size: 13px;" />
+              <input type="text" id="load-draft-split-note" placeholder="Detalle (ej: Súper)" class="input-ctrl" style="flex: 1.2; padding: 8px 10px; font-size: 13px;" />
+              <button type="button" class="btn btn-primary btn-sm" style="height: 38px;" onclick="window.addLoadDraftSplit()">+</button>
+            </div>
+            <div id="load-draft-splits-list" class="stack-sm"></div>
+            <div id="load-draft-splits-footer" class="row-between" style="font-size: 11px;"></div>
+          </div>
+        </div>
+
         <button type="submit" class="btn btn-primary btn-block">Guardar registro</button>
       </form>
     </section>
@@ -1855,6 +1933,13 @@
           <select id="pay-bill-account" required class="input-ctrl" onchange="window.updatePayPreview()"></select>
           <span id="pay-bill-hint" class="small-label"></span>
         </div>
+        <div id="pay-bill-split-box" class="sand-box row-between">
+          <div style="min-width: 0;">
+            <span class="small-label">DESGLOSE POR CATEGORÍA</span>
+            <span id="pay-bill-split-summary" class="muted" style="font-size: 11px; display: block;">Sin desglosar (todo va a la categoría principal)</span>
+          </div>
+          <button type="button" id="btn-pay-bill-split" class="btn btn-sand btn-sm" onclick="window.openSplitFromPayModal()">📊 Desglosar</button>
+        </div>
         <div id="pay-bill-preview" class="balance-preview tabular">Saldo luego del pago: —</div>
         <button type="submit" class="btn btn-primary btn-block">Descontar y marcar pagado</button>
       </form>
@@ -1907,8 +1992,74 @@
             <span class="muted" style="font-size: 11px;">Se agendará como estimado al pagar y podrás ajustar monto y fecha</span>
           </div>
         </label>
+        <div class="sand-box row-between">
+          <div style="min-width: 0;">
+            <strong style="font-size: 12px; display: block;">📊 Desglose interno</strong>
+            <span id="edit-pay-split-summary" class="muted" style="font-size: 11px;">Sin desglosar</span>
+          </div>
+          <button type="button" class="btn btn-sand btn-sm" onclick="window.openSplitFromEditModal()">Editar rubros</button>
+        </div>
         <button type="submit" class="btn btn-primary btn-block">Guardar cambios</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Desglose Interno de Vencimiento / Tarjeta -->
+  <div id="modal-split-payment" class="modal-overlay" onclick="window.backdropClose(event, 'modal-split-payment')">
+    <div class="modal-box" style="max-width: 430px;">
+      <div class="row-between">
+        <div style="min-width: 0;">
+          <span class="small-label" style="color: var(--sage-accent);">DESGLOSE POR CATEGORÍA</span>
+          <h3 id="split-modal-title" class="section-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tarjeta</h3>
+        </div>
+        <button type="button" class="icon-sq-btn" style="width: 34px; height: 34px; border-radius: 50%;" aria-label="Cerrar" onclick="window.closeModal('modal-split-payment')">✕</button>
+      </div>
+
+      <input type="hidden" id="split-pay-id" />
+
+      <!-- Resumen de montos del desglose -->
+      <div class="sand-box stack-sm">
+        <div class="row-between">
+          <span class="muted">Total del vencimiento:</span>
+          <strong id="split-total-bill" class="tabular" style="font-size: 14px;">$ 0,00</strong>
+        </div>
+        <div class="row-between">
+          <span class="muted">Suma desglosada:</span>
+          <strong id="split-total-assigned" class="tabular" style="font-size: 13px; color: var(--sage-text);">$ 0,00</strong>
+        </div>
+        <div id="split-remainder-row" class="row-between" style="padding-top: 6px; border-top: 1px solid var(--border-warm);">
+          <span id="split-remainder-label" class="small-label">Resto en categoría principal:</span>
+          <strong id="split-remainder-amt" class="tabular" style="font-size: 13px;">$ 0,00</strong>
+        </div>
+        <button type="button" id="btn-split-sync-total" class="btn btn-sm hidden" style="background-color: var(--ochre-tint); border: 1px solid var(--ochre-border); color: var(--ochre-accent); width: 100%;" onclick="window.syncBillTotalToSplits()">
+          Actualizar total del vencimiento al desglose
+        </button>
+      </div>
+
+      <!-- Formulario para sumar un rubro -->
+      <div class="stack-sm" style="padding: 10px 12px; border: 1px solid var(--border-warm); border-radius: var(--radius-lg); background-color: var(--bg-card);">
+        <span class="small-label" style="text-transform: uppercase;">Agregar rubro del resumen</span>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <select id="split-new-cat" class="input-ctrl" style="flex: 1;"></select>
+          <button type="button" class="icon-sq-btn" title="Crear categoría nueva" style="background-color: var(--slate-tint); color: var(--slate-text); border-color: var(--slate-border);" onclick="window.openCategoryModal(null, 'free')">+</button>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <input type="number" step="0.01" min="0.01" id="split-new-amount" placeholder="Importe" class="input-ctrl tabular" style="flex: 1;" />
+          <button type="button" id="btn-split-fill-rest" class="btn-rest-fill" title="Completar con el resto sin asignar" onclick="window.fillSplitRemainder()">Resto</button>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <input type="text" id="split-new-note" placeholder="Detalle opcional (ej: Súper, Zapatillas)" class="input-ctrl" style="flex: 1;" />
+          <button type="button" class="btn btn-primary" onclick="window.addSplitItem()">+ Agregar</button>
+        </div>
+      </div>
+
+      <!-- Lista de rubros cargados -->
+      <div id="split-items-list" class="stack-sm"></div>
+
+      <div style="display: flex; gap: 8px;">
+        <button type="button" id="btn-clear-splits" class="btn btn-danger hidden" onclick="window.clearAllSplits()">Quitar desglose</button>
+        <button type="button" class="btn btn-primary" style="flex: 1;" onclick="window.saveSplitModal()">Guardar desglose</button>
+      </div>
     </div>
   </div>
 
@@ -3017,6 +3168,26 @@
       el.innerHTML = svg;
     }
 
+    function getTransactionActiveSplits(t) {
+      if (Array.isArray(t.splits) && t.splits.length > 0) return t.splits;
+      if (t.paymentId) {
+        var linkedPay = state.payments.find(function (p) { return p.id === t.paymentId; });
+        if (linkedPay && Array.isArray(linkedPay.splits) && linkedPay.splits.length > 0) {
+          return linkedPay.splits;
+        }
+      }
+      return null;
+    }
+
+    function getTransactionFallbackCatId(t) {
+      if (t.categoryId) return t.categoryId;
+      if (t.paymentId) {
+        var pay = state.payments.find(function (p) { return p.id === t.paymentId; });
+        if (pay && pay.categoryId) return pay.categoryId;
+      }
+      return null;
+    }
+
     function renderCategoryBreakdown(currency) {
       var listEl = document.getElementById('evo-cats-list');
       var totalEl = document.getElementById('evo-cats-total');
@@ -3032,15 +3203,33 @@
         if (String(t.date || '').slice(0, 7) !== prefix) continue;
         var amt = Number(t.amount) || 0;
         if (amt <= 0) continue;
-        var catId = t.categoryId || null;
-        if (!catId && t.paymentId) {
-          var pay = state.payments.find(function (p) { return p.id === t.paymentId; });
-          if (pay) catId = pay.categoryId || null;
+        var fallbackCatId = getTransactionFallbackCatId(t);
+        var activeSplits = getTransactionActiveSplits(t);
+
+        if (activeSplits) {
+          var splitSum = 0;
+          for (var s = 0; s < activeSplits.length; s++) {
+            var spAmt = Number(activeSplits[s].amount) || 0;
+            if (spAmt <= 0) continue;
+            var spKey = activeSplits[s].categoryId || fallbackCatId || '__none__';
+            if (!sums[spKey]) { sums[spKey] = 0; order.push(spKey); }
+            sums[spKey] += spAmt;
+            total += spAmt;
+            splitSum += spAmt;
+          }
+          var rem = amt - splitSum;
+          if (rem > 0.009) {
+            var remKey = fallbackCatId || '__none__';
+            if (!sums[remKey]) { sums[remKey] = 0; order.push(remKey); }
+            sums[remKey] += rem;
+            total += rem;
+          }
+        } else {
+          var key = fallbackCatId || '__none__';
+          if (!sums[key]) { sums[key] = 0; order.push(key); }
+          sums[key] += amt;
+          total += amt;
         }
-        var key = catId || '__none__';
-        if (!sums[key]) { sums[key] = 0; order.push(key); }
-        sums[key] += amt;
-        total += amt;
       }
       if (totalEl) totalEl.textContent = total > 0 ? formatMoney(total, currency) : '';
       if (total <= 0) {
@@ -3201,8 +3390,20 @@
         var monthPrefix = currentMonthPrefix();
         for (var k = 0; k < state.transactions.length; k++) {
           var t = state.transactions[k];
-          if (t.kind === 'gasto_enviada' && t.categoryId === cat.id && t.currency === 'ARS' && String(t.date || '').slice(0, 7) === monthPrefix) {
-            spent += Number(t.amount) || 0;
+          if (t.kind !== 'gasto_enviada' || t.currency !== 'ARS' || String(t.date || '').slice(0, 7) !== monthPrefix) continue;
+          var amt = Number(t.amount) || 0;
+          var activeSplits = getTransactionActiveSplits(t);
+          if (activeSplits) {
+            var splitSum = 0;
+            for (var s = 0; s < activeSplits.length; s++) {
+              var spAmt = Number(activeSplits[s].amount) || 0;
+              splitSum += spAmt;
+              if (activeSplits[s].categoryId === cat.id) spent += spAmt;
+            }
+            var rem = amt - splitSum;
+            if (rem > 0.009 && getTransactionFallbackCatId(t) === cat.id) spent += rem;
+          } else if (t.categoryId === cat.id) {
+            spent += amt;
           }
         }
 
@@ -3666,19 +3867,37 @@
         var hex = getSwatchHex(cat.color);
         var badge = p.paid ? { text: 'Pagado ✓', cls: 'badge-ars-soft' } : getUrgencyBadge(p.dueDate);
         var isUsd = p.currency === 'USD';
+        var splits = Array.isArray(p.splits) ? p.splits : [];
+        var splitHtml = '';
+        if (splits.length > 0) {
+          var splitSum = 0;
+          var partsHtml = splits.map(function (sp) {
+            var spAmt = Number(sp.amount) || 0;
+            splitSum += spAmt;
+            var spCat = state.categories.find(function (c) { return c.id === sp.categoryId; }) || { emoji: '📌', name: 'Rubro' };
+            return '<span>' + escapeHtml(spCat.emoji + ' ' + spCat.name) + ' <strong>' + formatMoney(spAmt, p.currency) + '</strong></span>';
+          });
+          var rem = Number(p.amount) - splitSum;
+          if (rem > 0.009) {
+            partsHtml.push('<span>Resto ' + escapeHtml(cat.emoji) + ' <strong>' + formatMoney(rem, p.currency) + '</strong></span>');
+          }
+          splitHtml = '<div class="split-summary-strip tabular">' + partsHtml.join(' · ') + '</div>';
+        }
 
         return (
-          '<div class="card row-between" style="opacity: ' + (p.paid ? '0.72' : '1') + ';">' +
-            '<div style="min-width: 0;">' +
+          '<div class="card row-between" style="opacity: ' + (p.paid ? '0.82' : '1') + '; align-items: flex-start;">' +
+            '<div style="min-width: 0; flex: 1;">' +
               '<div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 4px;">' +
                 '<span class="badge ' + badge.cls + '">' + badge.text + '</span>' +
                 '<span class="badge ' + (isUsd ? 'badge-usd-soft' : 'badge-ars-soft') + '">' + p.currency + '</span>' +
                 '<span class="badge" style="border-color: ' + hex + '; color: ' + hex + ';">' + escapeHtml(cat.emoji + ' ' + cat.name) + '</span>' +
+                (splits.length > 0 ? '<span class="badge badge-ars-soft">📊 ' + splits.length + (splits.length === 1 ? ' rubro' : ' rubros') + '</span>' : '') +
                 (p.recurring ? '<span class="small-label" style="color: var(--slate-text);">🔄 Mensual</span>' : '') +
                 ((p.recurring || p.isEstimate) && !p.paid ? '<span class="badge badge-ochre">Estimado</span>' : '') +
               '</div>' +
               '<strong style="font-size: 14px; display: block; ' + (p.paid ? 'text-decoration: line-through;' : '') + '">' + escapeHtml(p.name) + '</strong>' +
               '<span class="tabular" style="font-size: 16px; font-weight: 800; color: ' + (isUsd ? 'var(--slate-text)' : 'var(--text-primary)') + ';">' + formatMoney(p.amount, p.currency) + '</span>' +
+              splitHtml +
             '</div>' +
             '<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0;">' +
               '<div style="display: flex; align-items: center; gap: 5px;">' +
@@ -3687,6 +3906,7 @@
                   ? '<button type="button" class="btn btn-primary btn-sm" onclick="window.openPayBillModal(\'' + p.id + '\')">Pagar</button>'
                   : '<button type="button" class="btn btn-sand btn-sm" onclick="window.unpayBill(\'' + p.id + '\')">Revertir</button>') +
               '</div>' +
+              '<button type="button" class="btn btn-sand btn-sm" style="' + (splits.length > 0 ? 'border-color: var(--sage-border); color: var(--sage-text);' : '') + '" onclick="window.openSplitPaymentModal(\'' + p.id + '\')">📊 ' + (splits.length > 0 ? 'Desglose (' + splits.length + ')' : 'Desglosar') + '</button>' +
               '<button type="button" class="small-label" style="color: var(--terra-accent);" onclick="window.deletePayment(\'' + p.id + '\')">🗑️ Eliminar</button>' +
             '</div>' +
           '</div>'
@@ -3706,6 +3926,21 @@
       return nextYear + '-' + String(nextMonth).padStart(2, '0') + '-' + String(safeDay).padStart(2, '0');
     }
 
+    function refreshPayBillSplitSummary(p) {
+      var sumEl = document.getElementById('pay-bill-split-summary');
+      var btnEl = document.getElementById('btn-pay-bill-split');
+      if (!sumEl || !btnEl || !p) return;
+      var splits = Array.isArray(p.splits) ? p.splits : [];
+      if (splits.length === 0) {
+        sumEl.textContent = 'Sin desglosar (todo va a la categoría principal)';
+        btnEl.textContent = '📊 Desglosar';
+      } else {
+        var totalSp = splits.reduce(function (acc, s) { return acc + (Number(s.amount) || 0); }, 0);
+        sumEl.textContent = splits.length + (splits.length === 1 ? ' rubro desglosado (' : ' rubros desglosados (') + formatMoney(totalSp, p.currency) + ')';
+        btnEl.textContent = '📊 Editar (' + splits.length + ')';
+      }
+    }
+
     window.openPayBillModal = function (payId) {
       var p = state.payments.find(function (x) { return x.id === payId; });
       if (!p) return;
@@ -3713,6 +3948,7 @@
       document.getElementById('pay-bill-title').textContent = p.name;
       document.getElementById('pay-bill-prefix').textContent = p.currency === 'USD' ? 'US$' : '$';
       document.getElementById('pay-bill-amount-input').value = Number(p.amount).toFixed(2);
+      refreshPayBillSplitSummary(p);
 
       var sameCurr = state.accounts.filter(function (a) { return a.currency === p.currency; });
       var sel = document.getElementById('pay-bill-account');
@@ -3734,6 +3970,18 @@
       }
       window.openModal('modal-pay-bill');
       window.updatePayPreview();
+    };
+
+    window.openSplitFromPayModal = function () {
+      var payId = document.getElementById('pay-bill-id').value;
+      var p = state.payments.find(function (x) { return x.id === payId; });
+      if (!p) return;
+      var typedAmt = parseFloat(document.getElementById('pay-bill-amount-input').value);
+      if (!isNaN(typedAmt) && typedAmt > 0 && typedAmt !== Number(p.amount)) {
+        p.amount = typedAmt;
+        saveState();
+      }
+      window.openSplitPaymentModal(payId, 'pay');
     };
 
     function convertForAccount(amount, fromCurrency, acc) {
@@ -3776,6 +4024,9 @@
         acc.updatedLabel = getNowTimestampLabel();
 
         var txId = newId('tr');
+        var clonedSplits = Array.isArray(p.splits) && p.splits.length > 0
+          ? JSON.parse(JSON.stringify(p.splits))
+          : undefined;
         state.transactions.unshift({
           id: txId,
           kind: 'gasto_enviada',
@@ -3784,8 +4035,9 @@
           accountId: acc.id,
           accountDelta: -debit,
           accountLabel: acc.name,
-          categoryId: null,
+          categoryId: p.categoryId || null,
           paymentId: p.id,
+          splits: clonedSplits,
           note: 'Pago: ' + p.name,
           date: getRelativeDateISO(0)
         });
@@ -3816,6 +4068,18 @@
       }
     };
 
+    function refreshEditPaySplitSummary(p) {
+      var el = document.getElementById('edit-pay-split-summary');
+      if (!el || !p) return;
+      var splits = Array.isArray(p.splits) ? p.splits : [];
+      if (splits.length === 0) {
+        el.textContent = 'Sin desglosar (100% en categoría principal)';
+      } else {
+        var totalSp = splits.reduce(function (acc, s) { return acc + (Number(s.amount) || 0); }, 0);
+        el.textContent = splits.length + (splits.length === 1 ? ' rubro · ' : ' rubros · ') + formatMoney(totalSp, p.currency);
+      }
+    }
+
     window.openEditPaymentModal = function (payId) {
       var p = state.payments.find(function (x) { return x.id === payId; });
       if (!p) return;
@@ -3825,6 +4089,7 @@
       document.getElementById('edit-pay-amount').value = Number(p.amount).toFixed(2);
       document.getElementById('edit-pay-date').value = p.dueDate;
       document.getElementById('edit-pay-recurring').checked = Boolean(p.recurring);
+      refreshEditPaySplitSummary(p);
 
       var fixedCats = state.categories.filter(function (c) { return c.group === 'fixed'; });
       var catSel = document.getElementById('edit-pay-category');
@@ -3836,6 +4101,205 @@
       }
 
       window.openModal('modal-edit-payment');
+    };
+
+    window.openSplitFromEditModal = function () {
+      var payId = document.getElementById('edit-pay-id').value;
+      var p = state.payments.find(function (x) { return x.id === payId; });
+      if (!p) return;
+      var typedAmt = parseFloat(document.getElementById('edit-pay-amount').value);
+      if (!isNaN(typedAmt) && typedAmt > 0 && typedAmt !== Number(p.amount)) {
+        p.amount = typedAmt;
+        saveState();
+      }
+      window.openSplitPaymentModal(payId, 'edit');
+    };
+
+    // --- Lógica del Modal de Desglose Interno ---
+    var splitDraftItems = [];
+    var splitReturnContext = null;
+
+    function buildAllCategoriesOptionsHtml() {
+      var freeCats = state.categories.filter(function (c) { return c.group === 'free'; });
+      var fixedCats = state.categories.filter(function (c) { return c.group === 'fixed'; });
+      var html = '';
+      if (freeCats.length > 0) {
+        html += '<optgroup label="Gastos y Destinos">' + freeCats.map(function (c) {
+          return '<option value="' + c.id + '">' + escapeHtml(c.emoji + ' ' + c.name) + '</option>';
+        }).join('') + '</optgroup>';
+      }
+      if (fixedCats.length > 0) {
+        html += '<optgroup label="Servicios, Tarjetas y Fijos">' + fixedCats.map(function (c) {
+          return '<option value="' + c.id + '">' + escapeHtml(c.emoji + ' ' + c.name) + '</option>';
+        }).join('') + '</optgroup>';
+      }
+      return html;
+    }
+
+    window.openSplitPaymentModal = function (payId, returnCtx) {
+      var p = state.payments.find(function (x) { return x.id === payId; });
+      if (!p) return;
+      splitReturnContext = returnCtx || null;
+      document.getElementById('split-pay-id').value = p.id;
+      document.getElementById('split-modal-title').textContent = p.name;
+      splitDraftItems = Array.isArray(p.splits) ? JSON.parse(JSON.stringify(p.splits)) : [];
+
+      var catSel = document.getElementById('split-new-cat');
+      catSel.innerHTML = buildAllCategoriesOptionsHtml();
+      document.getElementById('split-new-amount').value = '';
+      document.getElementById('split-new-note').value = '';
+
+      renderSplitModalBody();
+      window.openModal('modal-split-payment');
+    };
+
+    function renderSplitModalBody() {
+      var payId = document.getElementById('split-pay-id').value;
+      var p = state.payments.find(function (x) { return x.id === payId; });
+      if (!p) return;
+
+      var totalBill = Number(p.amount) || 0;
+      var assigned = splitDraftItems.reduce(function (acc, item) { return acc + (Number(item.amount) || 0); }, 0);
+      var remainder = Math.round((totalBill - assigned) * 100) / 100;
+      var mainCat = state.categories.find(function (c) { return c.id === p.categoryId; }) || { emoji: '📌', name: 'Principal' };
+
+      document.getElementById('split-total-bill').textContent = formatMoney(totalBill, p.currency);
+      document.getElementById('split-total-assigned').textContent = formatMoney(assigned, p.currency);
+
+      var remLabel = document.getElementById('split-remainder-label');
+      var remAmt = document.getElementById('split-remainder-amt');
+      var syncBtn = document.getElementById('btn-split-sync-total');
+      var restBtn = document.getElementById('btn-split-fill-rest');
+
+      if (remainder < -0.009) {
+        remLabel.textContent = '⚠️ Excede el total del vencimiento por:';
+        remLabel.style.color = 'var(--terra-accent)';
+        remAmt.textContent = formatMoney(Math.abs(remainder), p.currency);
+        remAmt.style.color = 'var(--terra-accent)';
+        syncBtn.textContent = 'Actualizar total del vencimiento a ' + formatMoney(assigned, p.currency);
+        syncBtn.classList.remove('hidden');
+        if (restBtn) restBtn.disabled = true;
+      } else {
+        remLabel.textContent = 'Resto sin asignar (va a ' + mainCat.emoji + ' ' + mainCat.name + '):';
+        remLabel.style.color = '';
+        remAmt.textContent = formatMoney(Math.max(0, remainder), p.currency);
+        remAmt.style.color = remainder > 0.009 ? 'var(--ochre-accent)' : 'var(--sage-text)';
+        syncBtn.classList.add('hidden');
+        if (restBtn) restBtn.disabled = remainder <= 0.009;
+      }
+
+      var clearBtn = document.getElementById('btn-clear-splits');
+      if (clearBtn) clearBtn.classList.toggle('hidden', splitDraftItems.length === 0);
+
+      var listEl = document.getElementById('split-items-list');
+      if (splitDraftItems.length === 0) {
+        listEl.innerHTML = '<div class="sand-box muted" style="text-align: center; font-size: 12px;">Todavía no agregaste rubros. Si lo dejás vacío, el 100% queda en <strong>' + escapeHtml(mainCat.emoji + ' ' + mainCat.name) + '</strong>.</div>';
+        return;
+      }
+
+      listEl.innerHTML = splitDraftItems.map(function (item, idx) {
+        var cat = state.categories.find(function (c) { return c.id === item.categoryId; }) || { emoji: '📌', name: 'Categoría', color: 'piedra' };
+        var hex = getSwatchHex(cat.color);
+        return (
+          '<div class="split-item-row">' +
+            '<div style="min-width: 0; flex: 1;">' +
+              '<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">' +
+                '<span class="badge" style="border-color: ' + hex + '; color: ' + hex + ';">' + escapeHtml(cat.emoji + ' ' + cat.name) + '</span>' +
+                (item.note ? '<strong style="font-size: 12px;">' + escapeHtml(item.note) + '</strong>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">' +
+              '<strong class="tabular" style="font-size: 13px;">' + formatMoney(item.amount, p.currency) + '</strong>' +
+              '<button type="button" class="split-remove-btn" title="Quitar rubro" onclick="window.removeSplitItem(' + idx + ')">✕</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    window.fillSplitRemainder = function () {
+      var payId = document.getElementById('split-pay-id').value;
+      var p = state.payments.find(function (x) { return x.id === payId; });
+      if (!p) return;
+      var assigned = splitDraftItems.reduce(function (acc, item) { return acc + (Number(item.amount) || 0); }, 0);
+      var remainder = Math.round((Number(p.amount) - assigned) * 100) / 100;
+      if (remainder > 0) {
+        document.getElementById('split-new-amount').value = remainder.toFixed(2);
+      }
+    };
+
+    window.addSplitItem = function () {
+      var catId = document.getElementById('split-new-cat').value;
+      var amt = parseFloat(document.getElementById('split-new-amount').value);
+      var note = document.getElementById('split-new-note').value.trim();
+      if (!catId || isNaN(amt) || amt <= 0) {
+        showToast('Ingresá una categoría y un importe válido', true);
+        return;
+      }
+      splitDraftItems.push({
+        id: newId('sp'),
+        categoryId: catId,
+        amount: Math.round(amt * 100) / 100,
+        note: note
+      });
+      document.getElementById('split-new-amount').value = '';
+      document.getElementById('split-new-note').value = '';
+      renderSplitModalBody();
+    };
+
+    window.removeSplitItem = function (idx) {
+      splitDraftItems.splice(idx, 1);
+      renderSplitModalBody();
+    };
+
+    window.clearAllSplits = function () {
+      splitDraftItems = [];
+      renderSplitModalBody();
+    };
+
+    window.syncBillTotalToSplits = function () {
+      var payId = document.getElementById('split-pay-id').value;
+      var p = state.payments.find(function (x) { return x.id === payId; });
+      if (!p) return;
+      var assigned = Math.round(splitDraftItems.reduce(function (acc, item) { return acc + (Number(item.amount) || 0); }, 0) * 100) / 100;
+      if (assigned <= 0) return;
+      p.amount = assigned;
+      var linkedTx = state.transactions.find(function (t) { return t.id === p.paidTxId || t.paymentId === p.id; });
+      if (linkedTx) {
+        linkedTx.amount = assigned;
+      }
+      saveState();
+      renderSplitModalBody();
+      showToast('Total actualizado a ' + formatMoney(assigned, p.currency));
+    };
+
+    window.saveSplitModal = function () {
+      var payId = document.getElementById('split-pay-id').value;
+      var p = state.payments.find(function (x) { return x.id === payId; });
+      if (!p) return;
+
+      var cleanSplits = splitDraftItems.length > 0 ? JSON.parse(JSON.stringify(splitDraftItems)) : [];
+      p.splits = cleanSplits;
+
+      // Sincronizar también el movimiento vinculado si el vencimiento ya estaba pagado
+      var linkedTx = state.transactions.find(function (t) { return t.id === p.paidTxId || t.paymentId === p.id; });
+      if (linkedTx) {
+        linkedTx.splits = cleanSplits.length > 0 ? JSON.parse(JSON.stringify(cleanSplits)) : undefined;
+      }
+
+      saveState();
+      window.closeModal('modal-split-payment');
+
+      if (splitReturnContext === 'pay') {
+        refreshPayBillSplitSummary(p);
+        document.getElementById('pay-bill-amount-input').value = Number(p.amount).toFixed(2);
+        window.updatePayPreview();
+      } else if (splitReturnContext === 'edit') {
+        refreshEditPaySplitSummary(p);
+        document.getElementById('edit-pay-amount').value = Number(p.amount).toFixed(2);
+      }
+
+      showToast(cleanSplits.length > 0 ? 'Desglose guardado (' + cleanSplits.length + ' rubros)' : 'Desglose quitado');
     };
 
     window.saveEditedPayment = function (e) {
@@ -3886,6 +4350,7 @@
       document.getElementById('load-account-wrapper').classList.toggle('hidden', isVenc);
       document.getElementById('load-dest-account-wrapper').classList.toggle('hidden', !isEntre);
       document.getElementById('load-recurring-wrapper').classList.toggle('hidden', !isVenc);
+      document.getElementById('load-split-wrapper').classList.toggle('hidden', !isVenc);
       document.getElementById('load-category-wrapper').classList.toggle('hidden', isRec || isEntre);
       document.getElementById('load-date-label').textContent = isVenc ? 'Fecha de vencimiento' : 'Fecha';
       document.getElementById('load-account-label').textContent = isEntre ? 'Cuenta Origen' : 'Cuenta';
@@ -3928,6 +4393,91 @@
       accSel.innerHTML = accOptions;
       destSel.innerHTML = accOptions;
       if (matchingAccs.length > 1) destSel.selectedIndex = 1;
+
+      var draftCatSel = document.getElementById('load-draft-split-cat');
+      if (draftCatSel) {
+        var prevDraftCat = draftCatSel.value;
+        draftCatSel.innerHTML = buildAllCategoriesOptionsHtml();
+        if (prevDraftCat && draftCatSel.querySelector('option[value="' + prevDraftCat + '"]')) {
+          draftCatSel.value = prevDraftCat;
+        }
+      }
+      renderLoadDraftSplits();
+    }
+
+    var loadDraftSplits = [];
+
+    window.toggleLoadDraftSplits = function () {
+      var ed = document.getElementById('load-split-editor');
+      var btn = document.getElementById('btn-load-split-toggle');
+      var isHidden = ed.classList.contains('hidden');
+      ed.classList.toggle('hidden', !isHidden);
+      btn.textContent = isHidden ? 'Ocultar' : '+ Desglosar';
+      renderLoadDraftSplits();
+    };
+
+    window.addLoadDraftSplit = function () {
+      var catId = document.getElementById('load-draft-split-cat').value;
+      var amt = parseFloat(document.getElementById('load-draft-split-amt').value);
+      var note = document.getElementById('load-draft-split-note').value.trim();
+      if (!catId || isNaN(amt) || amt <= 0) {
+        showToast('Ingresá categoría e importe para el rubro', true);
+        return;
+      }
+      loadDraftSplits.push({
+        id: newId('sp'),
+        categoryId: catId,
+        amount: Math.round(amt * 100) / 100,
+        note: note
+      });
+      document.getElementById('load-draft-split-amt').value = '';
+      document.getElementById('load-draft-split-note').value = '';
+      renderLoadDraftSplits();
+    };
+
+    window.removeLoadDraftSplit = function (idx) {
+      loadDraftSplits.splice(idx, 1);
+      renderLoadDraftSplits();
+    };
+
+    function renderLoadDraftSplits() {
+      var listEl = document.getElementById('load-draft-splits-list');
+      var footEl = document.getElementById('load-draft-splits-footer');
+      var hintEl = document.getElementById('load-split-hint');
+      if (!listEl || !footEl) return;
+      var curr = document.getElementById('load-currency-value').value || 'ARS';
+
+      if (hintEl) {
+        hintEl.textContent = loadDraftSplits.length > 0
+          ? loadDraftSplits.length + (loadDraftSplits.length === 1 ? ' rubro cargado' : ' rubros cargados')
+          : 'Ideal para tarjetas con compras de súper, ropa o cuotas';
+      }
+
+      if (loadDraftSplits.length === 0) {
+        listEl.innerHTML = '';
+        footEl.innerHTML = '';
+        return;
+      }
+
+      var sum = 0;
+      listEl.innerHTML = loadDraftSplits.map(function (item, idx) {
+        sum += Number(item.amount) || 0;
+        var cat = state.categories.find(function (c) { return c.id === item.categoryId; }) || { emoji: '📌', name: 'Rubro' };
+        return (
+          '<div class="row-between" style="padding: 5px 8px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-warm); font-size: 12px;">' +
+            '<span>' + escapeHtml(cat.emoji + ' ' + cat.name) + (item.note ? ' · <strong>' + escapeHtml(item.note) + '</strong>' : '') + '</span>' +
+            '<div style="display: flex; align-items: center; gap: 6px;">' +
+              '<strong class="tabular">' + formatMoney(item.amount, curr) + '</strong>' +
+              '<button type="button" class="split-remove-btn" style="width: 24px; height: 24px;" onclick="window.removeLoadDraftSplit(' + idx + ')">✕</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      var totalTyped = parseFloat(document.getElementById('load-amount').value) || 0;
+      var rem = Math.round((totalTyped - sum) * 100) / 100;
+      footEl.innerHTML = '<span class="muted">Desglosado: <strong class="tabular">' + formatMoney(sum, curr) + '</strong></span>' +
+        (totalTyped > 0 ? '<span class="muted">Resto en principal: <strong class="tabular">' + formatMoney(Math.max(0, rem), curr) + '</strong></span>' : '');
     }
 
     window.editSelectedLoadCategory = function () {
@@ -3964,6 +4514,7 @@
 
       if (kind === 'vencimiento') {
         var recurring = document.getElementById('load-recurring').checked;
+        var initialSplits = loadDraftSplits.length > 0 ? JSON.parse(JSON.stringify(loadDraftSplits)) : [];
         state.payments.push({
           id: newId('pay'),
           name: concept,
@@ -3973,9 +4524,14 @@
           dueDate: date,
           recurring: recurring,
           isEstimate: recurring,
-          paid: false
+          paid: false,
+          splits: initialSplits
         });
-        showToast('Vencimiento agendado');
+        loadDraftSplits = [];
+        document.getElementById('load-split-editor').classList.add('hidden');
+        document.getElementById('btn-load-split-toggle').textContent = '+ Desglosar';
+        renderLoadDraftSplits();
+        showToast(initialSplits.length > 0 ? 'Vencimiento agendado con desglose' : 'Vencimiento agendado');
       } else {
         var accId = document.getElementById('load-account-select').value;
         var acc = state.accounts.find(function (a) { return a.id === accId; });
@@ -4472,6 +5028,20 @@
       var sel = document.getElementById('load-category-select');
       if (sel && sel.querySelector('option[value="' + targetId + '"]')) {
         sel.value = targetId;
+      }
+      var splitSel = document.getElementById('split-new-cat');
+      if (splitSel) {
+        splitSel.innerHTML = buildAllCategoriesOptionsHtml();
+        if (splitSel.querySelector('option[value="' + targetId + '"]')) {
+          splitSel.value = targetId;
+        }
+      }
+      var draftSel = document.getElementById('load-draft-split-cat');
+      if (draftSel) {
+        draftSel.innerHTML = buildAllCategoriesOptionsHtml();
+        if (draftSel.querySelector('option[value="' + targetId + '"]')) {
+          draftSel.value = targetId;
+        }
       }
       window.closeModal('modal-category');
       showToast('Categoría guardada');
